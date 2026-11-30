@@ -1,0 +1,14 @@
+# Secrets for oauth2-proxy, read by systemd as root (see the unit's
+# EnvironmentFile) before the service drops to an unprivileged dynamic user.
+# Mode 0600, root-owned, and a conffile - so an upgrade will not quietly
+# replace whatever has been put here.
+#
+# OAUTH2_PROXY_COOKIE_SECRET must be 16, 24 or 32 bytes, base64url encoded:
+#     openssl rand -base64 32 | tr '+/' '-_' | tr -d '='
+#
+# As shipped these are empty and the service will refuse to start. That is
+# intentional: an authentication gateway that starts without credentials is
+# worse than one that does not start.
+OAUTH2_PROXY_CLIENT_ID=
+OAUTH2_PROXY_CLIENT_SECRET=
+OAUTH2_PROXY_COOKIE_SECRET=

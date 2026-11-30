@@ -1,0 +1,22 @@
+oauth2-proxy (7.15.6-1) UNRELEASED; urgency=medium
+
+  * Initial package, built from upstream's source at v7.15.6, with the Go
+    toolchain pinned to 1.27.4: 1.27.3 and earlier carry CVE-2026-97054 in
+    net/http, which matters particularly for a binary that is itself an
+    HTTP front door.
+  * Ship a systemd unit that is installed but not enabled, so that binding a
+    port and publishing an authentication endpoint stays a decision for
+    configuration management.
+  * Run under DynamicUser, with the client and cookie secrets in
+    /etc/default/oauth2-proxy rather than in the configuration file: systemd
+    reads an EnvironmentFile as root, so the secrets can be 0600 root-owned
+    while the configuration file stays readable and diffable.
+  * Re-apply 0600 to /etc/default/oauth2-proxy in override_dh_fixperms.
+    Installing it with -m 0600 is not enough: dh_fixperms runs afterwards and
+    resets it to 0644, which would have shipped the client secret
+    world-readable and quietly undone the reason DynamicUser is safe here.
+  * Set the version through pkg/version.VERSION, not main.VERSION, so
+    `oauth2-proxy --version` reports the packaged version instead of
+    "undefined".
+
+ -- Robert August Vincent II (Bob) <pillarsdotnet@gmail.com>  Mon, 30 Nov 2026 16:00:00 -0500

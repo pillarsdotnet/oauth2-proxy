@@ -1,0 +1,4 @@
+# The commit that the tag in debian/changelog must resolve to. Checked by
+# debian/rules before anything is built: a tag can be moved, a commit cannot.
+# v7.15.6, tagged 2026-11-05.
+ea755ac07aa200acc22e02f95d25b91de6c9fe20
