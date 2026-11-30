@@ -15,6 +15,11 @@ oauth2-proxy (7.15.6-1) UNRELEASED; urgency=medium
     Installing it with -m 0600 is not enough: dh_fixperms runs afterwards and
     resets it to 0644, which would have shipped the client secret
     world-readable and quietly undone the reason DynamicUser is safe here.
+  * Pin golang.org/x/crypto to 0.59.0. v7.15.6 pins 0.58.0, which still
+    ships golang.org/x/crypto/openpgp - GO-2026-5932, unmaintained and
+    unsafe by design - and the CI scan of the built binary fails on it.
+    This is the advisory that makes repacking the release binary pointless:
+    only a rebuild clears it.
   * Set the version through pkg/version.VERSION, not main.VERSION, so
     `oauth2-proxy --version` reports the packaged version instead of
     "undefined".
