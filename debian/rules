@@ -30,6 +30,14 @@ GOTOOLCHAIN = go1.27.4
 
 # The module and build caches live under debian/ so a build leaves the tree as
 # it found it; see override_dh_auto_clean.
+# x/crypto through 0.58.0 still ships golang.org/x/crypto/openpgp, which
+# GO-2026-5932 flags as unmaintained and unsafe by design; 0.59.0 removed it.
+# v7.15.6 pins 0.58.0, so the build carries the advisory until this bumps it -
+# which the CI trivy scan of the built binary fails on, and rightly: this is
+# the advisory that makes repacking upstream's release binary pointless, since
+# only a rebuild clears it. The same pin is in the helm package.
+GO_MODULE_PINS = golang.org/x/crypto@v0.59.0
+
 export GOPATH = $(CURDIR)/debian/.gocache
 export GOCACHE = $(CURDIR)/debian/.gobuild
 export GOFLAGS = -mod=mod
@@ -47,6 +55,7 @@ override_dh_auto_build:
 	git clone --quiet --depth 1 --branch v$(V) $(UPSTREAM_GIT) $(SRC)
 	cd $(SRC) && test "$$(git rev-parse HEAD)" = "$(UPSTREAM_COMMIT)" \
 	  || { echo "v$(V) is not $(UPSTREAM_COMMIT); see debian/upstream-commit" >&2; exit 1; }
+	cd $(SRC) && go get $(GO_MODULE_PINS) && go mod tidy
 	cd $(SRC) && go build -trimpath -ldflags '$(LDFLAGS)' -o $(CURDIR)/oauth2-proxy .
 
 # Upstream's suite covers the provider integrations and needs network
