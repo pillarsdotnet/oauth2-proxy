@@ -1,0 +1,39 @@
+[Unit]
+Description=OAuth2 Proxy, an OpenID Connect authentication gateway
+Documentation=https://oauth2-proxy.github.io/oauth2-proxy/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/oauth2-proxy --config=/etc/oauth2-proxy/oauth2-proxy.cfg
+# The secrets. systemd reads this as root, before the unit drops privileges,
+# which is what lets the file be 0600 root-owned while the service itself runs
+# as nobody in particular.
+EnvironmentFile=/etc/default/oauth2-proxy
+Restart=on-failure
+RestartSec=5s
+
+# DynamicUser, because the service keeps no state: sessions live in the
+# visitor's cookie. There is no user to create in a postinst and no directory
+# to own.
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

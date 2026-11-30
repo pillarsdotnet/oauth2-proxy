@@ -1,0 +1,36 @@
+Source: oauth2-proxy
+Section: web
+Priority: optional
+Maintainer: Robert August Vincent II (Bob) <pillarsdotnet@gmail.com>
+Build-Depends:
+ ca-certificates,
+ debhelper-compat (= 13),
+ git,
+ golang-go (>= 2:1.22~),
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/oauth2-proxy/oauth2-proxy
+
+Package: oauth2-proxy
+Architecture: amd64
+Depends:
+ ${misc:Depends},
+Description: reverse proxy providing OpenID Connect authentication
+ oauth2-proxy sits in front of a web application and refuses every request
+ that does not carry a valid session, redirecting the visitor to an OpenID
+ Connect provider to obtain one. Used with nginx's auth_request it gates an
+ application that has no authentication of its own, without that application
+ knowing anything about it.
+ .
+ No Ubuntu or Debian archive carries it. This package builds the binary from
+ upstream's source at the tag debian/changelog names, checking the commit
+ against debian/upstream-commit, with the Go toolchain pinned - rather than
+ repacking the release binary, which carries whatever toolchain and module
+ set upstream happened to build with.
+ .
+ The unit is installed but neither enabled nor started: starting it binds a
+ port and publishes an authentication endpoint, which should be a decision
+ made by configuration management rather than by apt. Configure it in
+ /etc/oauth2-proxy/oauth2-proxy.cfg, and put the client secret and cookie
+ secret in /etc/default/oauth2-proxy, which systemd reads as root before the
+ service drops to an unprivileged dynamic user.

@@ -1,0 +1,15 @@
+/helm
+/debian/helm.1
+/debian/helm.1.filled
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/helm/
+/debian/helm.substvars
+/build-src/
+/debian/.gocache/
+/debian/.gobuild/
+
+# Build artefacts: the cloned upstream tree and the binary it produces.
+/build-src/
+/oauth2-proxy

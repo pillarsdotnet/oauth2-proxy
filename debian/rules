@@ -1,0 +1,93 @@
+#! /usr/bin/make -f
+# Build oauth2-proxy from upstream's source rather than repacking the release
+# binary, for the same reason debian/rules does in the helm package: a release
+# binary carries the Go toolchain and module set upstream happened to build
+# with, and those accumulate advisories at their own pace. Only a rebuild
+# clears them.
+#
+# Two things are pinned, and both are the point of the file:
+#   * the upstream tag (debian/changelog) and the commit it must resolve to
+#     (debian/upstream-commit) - a tag can be moved, a commit cannot;
+#   * the Go toolchain, through GOTOOLCHAIN, which the distribution's own go
+#     downloads and verifies against the checksum database.
+include /usr/share/dpkg/pkg-info.mk
+
+V = $(DEB_VERSION_UPSTREAM)
+UPSTREAM_GIT = https://github.com/oauth2-proxy/oauth2-proxy.git
+UPSTREAM_COMMIT = $(shell grep -v '^#' debian/upstream-commit | tr -d '[:space:]')
+SRC = $(CURDIR)/build-src
+
+# Upstream's go.mod asks for 1.26.0; this builds with 1.27.4, which is the
+# toolchain the helm package pins and for the same reason - 1.27.3 and earlier
+# carry CVE-2026-97054 in net/http, where MaxBytesReader leaves the connection
+# in a bad state. That matters more here than almost anywhere else: this
+# binary IS an HTTP front door.
+#
+# Pinned to an exact patch rather than left to "auto" so two builds of the
+# same tag produce the same binary. Raise it when a standard library advisory
+# lands, and say so in the changelog.
+GOTOOLCHAIN = go1.27.4
+
+# The module and build caches live under debian/ so a build leaves the tree as
+# it found it; see override_dh_auto_clean.
+export GOPATH = $(CURDIR)/debian/.gocache
+export GOCACHE = $(CURDIR)/debian/.gobuild
+export GOFLAGS = -mod=mod
+export GOTOOLCHAIN
+export CGO_ENABLED = 0
+
+LDFLAGS = -w -s \
+	-X github.com/oauth2-proxy/oauth2-proxy/v7/pkg/version.VERSION=v$(V)
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	rm -rf $(SRC)
+	git clone --quiet --depth 1 --branch v$(V) $(UPSTREAM_GIT) $(SRC)
+	cd $(SRC) && test "$$(git rev-parse HEAD)" = "$(UPSTREAM_COMMIT)" \
+	  || { echo "v$(V) is not $(UPSTREAM_COMMIT); see debian/upstream-commit" >&2; exit 1; }
+	cd $(SRC) && go build -trimpath -ldflags '$(LDFLAGS)' -o $(CURDIR)/oauth2-proxy .
+
+# Upstream's suite covers the provider integrations and needs network
+# fixtures; what this package is verifying is that the pinned toolchain still
+# builds the pinned tag.
+override_dh_auto_test:
+
+override_dh_auto_install:
+	install -D -m 0755 oauth2-proxy debian/oauth2-proxy/usr/bin/oauth2-proxy
+# 0644: the configuration file carries no secrets by design - they live in
+# /etc/default/oauth2-proxy, which systemd reads as root. Keeping this one
+# readable means it can be diffed and reviewed like any other config.
+	install -D -m 0644 debian/oauth2-proxy.cfg \
+		debian/oauth2-proxy/etc/oauth2-proxy/oauth2-proxy.cfg
+# 0600 root: this is the one that holds the client secret and the cookie
+# secret. systemd reads an EnvironmentFile as root before dropping to the
+# dynamic user, so nothing unprivileged ever needs to read it.
+	install -D -m 0600 debian/oauth2-proxy.default \
+		debian/oauth2-proxy/etc/default/oauth2-proxy
+
+# NEITHER ENABLED NOR STARTED. Starting this binds a port and publishes an
+# authentication endpoint; with the shipped configuration it would also fail,
+# because there is no client secret in it. Whether it runs is the business of
+# whatever configures it - see roles/portal in kubuntu_bootstrap_ansible.
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start
+
+override_dh_auto_clean:
+	rm -f oauth2-proxy
+	chmod -R u+w debian/.gocache debian/.gobuild 2>/dev/null || true
+	rm -rf $(SRC) debian/.gocache debian/.gobuild
+
+# Ship the binary as built: a static Go build whose DWARF the strip and dwz
+# passes mangle without making the package smaller in any way that matters.
+override_dh_strip override_dh_dwz:
+
+# RE-APPLY 0600 AFTER dh_fixperms, which resets it to 0644. This is the file
+# that holds the client secret and the cookie secret, and the whole reason the
+# unit can use DynamicUser is that only root ever reads it - a world-readable
+# copy would quietly undo that. The install -m 0600 above is not enough on its
+# own: dh_fixperms runs afterwards and does not care what it was built as.
+override_dh_fixperms:
+	dh_fixperms
+	chmod 0600 debian/oauth2-proxy/etc/default/oauth2-proxy
