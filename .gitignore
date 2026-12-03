@@ -1,15 +1,18 @@
-/helm
-/debian/helm.1
-/debian/helm.1.filled
-/debian/.debhelper/
-/debian/debhelper-build-stamp
-/debian/files
-/debian/helm/
-/debian/helm.substvars
+# Build artefacts: the cloned upstream tree, the Go caches it builds in, and
+# the binary that comes out.
 /build-src/
+/oauth2-proxy
 /debian/.gocache/
 /debian/.gobuild/
 
-# Build artefacts: the cloned upstream tree and the binary it produces.
-/build-src/
-/oauth2-proxy
+# debhelper's own working files, and the staging tree dpkg-deb packs from.
+# These were tracked until 2026-12-03 because this file still carried the
+# helm packaging's patterns, which named the wrong package and so matched
+# nothing here.
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/oauth2-proxy/
+/debian/oauth2-proxy.substvars
+/debian/oauth2-proxy.debhelper.log
+/debian/*.debhelper
