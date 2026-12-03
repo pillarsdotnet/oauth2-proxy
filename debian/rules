@@ -79,7 +79,7 @@ override_dh_auto_install:
 # NEITHER ENABLED NOR STARTED. Starting this binds a port and publishes an
 # authentication endpoint; with the shipped configuration it would also fail,
 # because there is no client secret in it. Whether it runs is the business of
-# whatever configures it - see roles/portal in kubuntu_bootstrap_ansible.
+# whatever configures it - see roles/portal in bobbalisa_public.
 override_dh_installsystemd:
 	dh_installsystemd --no-enable --no-start
 
