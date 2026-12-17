@@ -1,3 +1,21 @@
+oauth2-proxy (7.15.6-2) UNRELEASED; urgency=medium
+
+  * Rebuild against Go 1.27.5, clearing the six standard-library findings
+    that blocked a rebuild of 7.15.6-1: CVE-2026-97044, -97047, -97048,
+    -97049, -97050 and -97053, all fixed in 1.27.5.
+  * Pin x/net 0.65.0, which this package had never pinned: it reaches x/net
+    transitively, so v7.15.6 built with 0.62.0 and the scan of the built
+    binary reported CVE-2026-97044 and -97047 against it even after the
+    toolchain bump. x/crypto rises to 0.62.0 because x/net 0.65.0 requires
+    0.61.0 or newer.
+  * Take the Go toolchain from this estate's own registry instead of letting
+    GOTOOLCHAIN fetch it mid-build. debian/control now build-depends on
+    golang-1.27, which golang-toolchain-debian publishes, and debian/rules
+    sets GOTOOLCHAIN=local so the build uses that and downloads nothing.
+  * Stop building for noble. No host this estate configures runs 24.04.
+
+ -- Robert August Vincent II (Bob) <pillarsdotnet@gmail.com>  Thu, 17 Dec 2026 15:59:20 -0500
+
 oauth2-proxy (7.15.6-1) UNRELEASED; urgency=medium
 
   * Initial package, built from upstream's source at v7.15.6, with the Go
