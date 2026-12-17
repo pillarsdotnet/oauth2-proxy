@@ -6,7 +6,17 @@ Build-Depends:
  ca-certificates,
  debhelper-compat (= 13),
  git,
- golang-go (>= 2:1.22~),
+# THE TOOLCHAIN, and the one place its version is chosen: it comes from this
+# estate's own registry, built and published by the golang-toolchain-debian
+# repository, because the archive's newest Go is short of the standard-library
+# fix the publication scan requires and no external repository carried one
+# that was not. .forgejo/registry-upload adds that registry when it sees this
+# name, and debian/rules reads the series back out of it.
+#
+# THE NAME IS THE SERIES, NOT THE PATCH RELEASE, which is what makes Go's
+# security cadence survivable: 1.27.4 to 1.27.5 is a republish of that one
+# package and a rebuild here, with no change to this line.
+ golang-1.27,
 Standards-Version: 4.7.0
 Rules-Requires-Root: no
 Homepage: https://github.com/oauth2-proxy/oauth2-proxy
